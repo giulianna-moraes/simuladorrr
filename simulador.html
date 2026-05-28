@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WMS - Gestão Visual Avançada e Otimização ABC</title>
+    <style>
+        :root {
+            --primary: #1F4E78;
+            --primary-light: #e6f2ff;
+            --accent-green: #28a745;
+            --accent-green-hover: #218838;
+            --bg-gray: #f8f9fa;
+            --border-color: #ddd;
+            
+            /* Cores de Identificação Logística */
+            --cor-rua: #007bff;
+            --cor-bloco: #28a745;
+            --cor-prateleira: #fd7e14;
+            --cor-andar: #6f42c1;
+            --cor-apto: #dc3545;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f0f2f5; 
+            color: #333; 
+            margin: 0; 
+            padding: 20px; 
+        }
+        
+        .container { 
+            max-width: 1100px; 
+            margin: auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08); 
+        }
+        
+        h2 { text-align: center; color: var(--primary); margin-top: 0; font-size: 26px; }
+        h3 { color: var(--primary); border-bottom: 2px solid #e9ecef; padding-bottom: 8px; margin-top: 25px; }
+        
+        /* Sistema de Abas Modernizado */
+        .tabs { display: flex; border-bottom: 3px solid var(--primary); margin-bottom: 25px; gap: 4px; }
+        .tab-btn { flex: 1; padding: 15px; background: #e9ecef; border: none; font-size: 15px; font-weight: bold; cursor: pointer; color: #555; transition: 0.3s; border-radius: 6px 6px 0 0; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn:hover:not(.active) { background: #d3d9df; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Cards de Justificativa */
+        .grid-justificativas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 15px; }
+        .card-just { background: var(--bg-gray); border-left: 5px solid var(--primary); padding: 18px; border-radius: 0 8px 8px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .card-just h4 { margin: 0 0 8px 0; color: var(--primary); font-size: 16px; }
+        .card-just p { margin: 0; font-size: 14px; line-height: 1.6; color: #555; }
+        
+        /* Tabelas */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: white; border-radius: 6px; overflow: hidden; }
+        th, td { padding: 14px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+        th { background-color: var(--primary); color: white; font-weight: 600; }
+        tr.linha-clicavel { cursor: pointer; transition: background 0.2s; }
+        tr.linha-clicavel:hover { background-color: #f1f8ff; font-weight: bold; }
+        
+        .badge-antes { background: #d9534f; color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .badge-depois { background: #28a745; color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+
+        /* Componentes de Busca */
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex: 1; padding: 14px; border: 2px solid var(--border-color); border-radius: 6px; font-size: 16px; transition: 0.2s; }
+        input[type="text"]:focus { border-color: var(--primary); outline: none; }
+        .btn-buscar { padding: 14px 28px; background-color: var(--accent-green); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.2s; }
+        .btn-buscar:hover { background-color: var(--accent-green-hover); }
+
+        .aviso { text-align: center; color: #dc3545; font-weight: bold; display: none; margin-bottom: 20px; padding: 10px; background: #fdf2f2; border-radius: 6px; }
+        .instrucao { font-size: 14px; color: #666; font-style: italic; margin-bottom: 15px; }
+
+        /* PAINEL DINÂMICO DE ENDEREÇAMENTO (NOVO) */
+        .hud-endereco { display: flex; gap: 10px; justify-content: center; margin-bottom: 25px; background: #1a252f; padding: 15px; border-radius: 8px; color: white; font-family: monospace; font-size: 18px; display: none; }
+        .hud-part { padding: 6px 12px; border-radius: 4px; font-weight: bold; text-align: center; }
+        .hud-part span { display: block; font-size: 10px; text-transform: uppercase; margin-bottom: 2px; opacity: 0.8; font-family: 'Segoe UI', sans-serif; }
+        .h-rua { background: var(--cor-rua); }
+        .h-bloco { background: var(--cor-bloco); }
+        .h-prateleira { background: var(--cor-prateleira); }
+        .h-andar { background: var(--cor-andar); }
+        .h-apto { background: var(--cor-apto); }
+
+        /* SEÇÃO DE ZONEAMENTO E MAPA */
+        .secao-mapas-flex { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+        @media(max-width: 850px) { .secao-mapas-flex { grid-template-columns: 1fr; } }
+
+        /* Planta Baixa do Galpão */
+        .mapa-container { border: 2px solid var(--border-color); padding: 20px; background: #fafafa; border-radius: 8px; }
+        .titulo-mapa { text-align: center; font-weight: bold; margin-bottom: 15px; color: #333; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .warehouse { display: flex; justify-content: space-between; gap: 15px; }
+        .setor { flex: 1; display: flex; flex-direction: column; gap: 10px; border: 2px dashed #bbb; padding: 12px; background: #fff; border-radius: 6px; }
+        .setor-titulo { text-align: center; font-weight: bold; background: #eee; padding: 6px; font-size: 13px; border-radius: 4px; color: #444; }
+        .rua { border: 1px solid var(--primary); background: var(--primary-light); padding: 15px 10px; text-align: center; position: relative; border-radius: 4px; transition: 0.3s; font-weight: bold; color: var(--primary); }
+        .corredor-principal { width: 45px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: mixed; font-weight: bold; color: #64748b; font-size: 11px; letter-spacing: 1px; border-radius: 4px; text-align: center;}
+
+        /* Marcadores Visuais */
+        .marcador { position: absolute; right: 8px; top: 22%; font-size: 18px; animation: piscar 1s infinite; display: none; }
+        @keyframes piscar { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.4; } }
+        .rua.destaque { background-color: #fff3cd; border-color: #ffc107; box-shadow: 0 0 12px rgba(255,193,7,0.6); color: #856404; }
+
+        /* MAPA RACK VERTICAL (NOVO - ULTRA EFICIENTE) */
+        .rack-vertical-box { border: 2px solid var(--border-color); border-radius: 8px; background: white; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; }
+        .grid-rack { display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; margin-top: 10px; background: #343a40; padding: 8px; border-radius: 6px; }
+        .andar-row { display: grid; grid-template-columns: 40px repeat(6, 1fr); gap: 4px; align-items: center; }
+        .label-andar { color: #fff; font-size: 11px; font-weight: bold; text-align: center; }
+        .apto-cell { background: #495057; border: 1px solid #6c757d; height: 35px; border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #ced4da; font-size: 11px; font-weight: bold; transition: 0.3s; }
+        .apto-cell.active-target { background: var(--cor-apto); border-color: #fff; color: white; box-shadow: 0 0 8px #fff; font-size: 13px; animation: piscar 1s infinite; }
+        .labels-aptos { display: grid; grid-template-columns: 40px repeat(6, 1fr); gap: 4px; margin-top: 6px; text-align: center; font-size: 10px; font-weight: bold; color: #666; }
+
+        /* Elementos das Legendas Antigas */
+        .star-icon { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid #000; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📦 Sistema de Otimização WMS - Logtech</h2>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="abrirAba('visao-geral', this)">1. Visão Geral & Justificativas</button>
+        <button class="tab-btn" onclick="abrirAba('novo-layout', this)">2. Novo Layout (Busca Inteligente)</button>
+        <button class="tab-btn" onclick="abrirAba('antigo-layout', this)">3. Layout Antigo (Mapeamento Histórico)</button>
+    </div>
+
+   <div id="visao-geral" class="tab-content active">
+
+    <h3>💡 Por que o novo layout ficou melhor?</h3>
+
+    <p>
+        O novo modelo foi reorganizado separando os produtos por marcas e setores.
+        Dessa forma, o operador consegue localizar os itens com muito mais rapidez,
+        reduzindo erros e facilitando a organização do estoque.
+    </p>
+
+    <div class="grid-justificativas">
+
+        <div class="card-just">
+            <h4>📦 Organização por Marca</h4>
+
+            <p>
+                Cada marca possui seu próprio espaço no estoque.
+                Isso facilita a identificação visual dos produtos
+                e evita mistura entre mercadorias.
+            </p>
+        </div>
+
+        <div class="card-just">
+            <h4>🚶 Mais rapidez na separação</h4>
+
+            <p>
+                Como os produtos ficam agrupados,
+                o operador perde menos tempo procurando itens,
+                tornando a separação mais rápida.
+            </p>
+        </div>
+
+        <div class="card-just">
+            <h4>🧭 Fácil localização</h4>
+
+            <p>
+                O sistema mostra exatamente em qual rua
+                e bloco a marca está localizada,
+                ajudando qualquer pessoa a encontrar o produto.
+            </p>
+        </div>
+
+        <div class="card-just">
+            <h4>📋 Melhor controle do estoque</h4>
+
+            <p>
+                A separação por marcas ajuda na conferência,
+                reposição e controle dos produtos armazenados.
+            </p>
+        </div>
+
+    </div>
+
+    <h3>📊 Comparação dos Layouts</h3>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Critério</th>
+                <th>
+                    <span class="badge-antes">
+                        Layout Antigo
+                    </span>
+                </th>
+
+                <th>
+                    <span class="badge-depois">
+                        Novo Layout
+                    </span>
+                </th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <tr>
+                <td><strong>Organização</strong></td>
+
+                <td>
+                    Produtos misturados em posições fixas
+                </td>
+
+                <td>
+                    <strong>
+                        Produtos separados por marcas
+                    </strong>
+                </td>
+            </tr>
+
+            <tr>
+                <td><strong>Localização</strong></td>
+
+                <td>
+                    Difícil identificar rapidamente
+                </td>
+
+                <td>
+                    <strong>
+                        Fácil visualização das ruas e blocos
+                    </strong>
+                </td>
+            </tr>
+
+            <tr>
+                <td><strong>Separação de pedidos</strong></td>
+
+                <td>
+                    Mais lenta
+                </td>
+
+                <td>
+                    <strong>
+                        Mais rápida e organizada
+                    </strong>
+                </td>
+            </tr>
+
+            <tr>
+                <td><strong>Controle do estoque</strong></td>
+
+                <td>
+                    Maior chance de erro
+                </td>
+
+                <td>
+                    <strong>
+                        Melhor controle e conferência
+                    </strong>
+                </td>
+            </tr>
+
+        </tbody>
+
+    </table>
+
+</div>
+
+    <div id="novo-layout" class="tab-content">
+        <h3>🔍 Simulador de Separação Inteligente</h3>
+        <p>Digite a marca ou categoria abaixo para buscar. O sistema indicará o local exato com base nas regras de alto e baixo giro.</p>
+        
+        <div class="search-box">
+            <input type="text" id="inputBusca" placeholder="Ex: Epson, HP, Samsung, LG ou Curva...">
+            <button class="btn-buscar" onclick="buscarCaixa()">Buscar Posição</button>
+        </div>
+        
+        <p class="instrucao">👉 <strong>Clique sobre uma linha do resultado</strong> para projetar as coordenadas exatas no mapa plano e na visão de rack vertical.</p>
+        
+        <div id="mensagem" class="aviso">Nenhum produto cadastrado com esse termo.</div>
+
+        <div id="hudEndereco" class="hud-endereco">
+            <div class="hud-part h-rua"><span id="lbl-r">Rua</span><div id="val-r">--</div></div>
+            <div class="hud-part h-bloco"><span id="lbl-b">Bloco</span><div id="val-b">--</div></div>
+            <div class="hud-part h-prateleira"><span id="lbl-p">Prat.</span><div id="val-p">--</div></div>
+            <div class="hud-part h-andar"><span id="lbl-n">Andar</span><div id="val-n">--</div></div>
+            <div class="hud-part h-apto"><span id="lbl-a">Apto.</span><div id="val-a">--</div></div>
+        </div>
+
+        <table id="tabelaResultados" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Produto / Classificação</th>
+                    <th>Endereço Atualizado</th>
+                    <th>Nível Vertical</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabela"></tbody>
+        </table>
+
+        <div class="secao-mapas-flex">
+            <div class="mapa-container">
+                <div class="titulo-mapa">Planta Baixa: Ruas do Galpão</div>
+                <div class="warehouse">
+                    <div class="setor">
+                        <div class="setor-titulo">Setor Esquerdo (Impressoras)</div>
+                        <div class="rua" id="imp-r1">Rua 1 <span class="marcador">📍</span></div>
+                        <div class="rua" id="imp-r2">Rua 2 <span class="marcador">📍</span></div>
+                        <div class="rua" id="imp-r3">Rua 3 <span class="marcador">📍</span></div>
+                    </div>
+                    <div class="corredor-principal">CORREDOR DE EXPEDIÇÃO</div>
+                    <div class="setor">
+                        <div class="setor-titulo">Setor Direito (Computadores)</div>
+                        <div class="rua" id="comp-r1">Rua 1 <span class="marcador">📍</span></div>
+                        <div class="rua" id="comp-r2">Rua 2 <span class="marcador">📍</span></div>
+                        <div class="rua" id="comp-r3">Rua 3 <span class="marcador">📍</span></div>
+                    </div>
+                </div>
+            </div>
+
+        
+        </div>
+    </div>
+
+    <div id="antigo-layout" class="tab-content">
+        <h3>📍 Mapeamento Histórico das Estrelas (Modelo Ineficiente)</h3>
+        <p>Consulte aqui onde ficavam localizados os pontos solicitados no mapa original rígido conforme a imagem anexada.</p>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Estrela Original</th>
+                    <th>Setor</th>
+                    <th>Produto Cadastrado</th>
+                    <th>Endereço Antigo Engessado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><span class="star-icon" style="background:#000;"></span> Preta</td><td>Esquerda</td><td>Impressora Epson</td><td>R1-B2-B-1-04</td></tr>
+                <tr><td><span class="star-icon" style="background:#f00;"></span> Vermelha</td><td>Esquerda</td><td>Impressora HP</td><td>R2-B2-A-2-04</td></tr>
+                <tr><td><span class="star-icon" style="background:#fff;"></span> Branca</td><td>Esquerda</td><td>Impressora Samsung</td><td>R2-B1-B-4-02</td></tr>
+                <tr><td><span class="star-icon" style="background:#0f0;"></span> Verde</td><td>Esquerda</td><td>Impressora LG</td><td>R3-B2-B-3-03</td></tr>
+                
+                <tr><td><span class="star-icon" style="background:#fff;"></span> Branca</td><td>Direita</td><td>Computador Samsung</td><td>R1-B2-A-4-03</td></tr>
+                <tr><td><span class="star-icon" style="background:#f00;"></span> Vermelha</td><td>Direita</td><td>Computador HP</td><td>R2-B2-B-2-03</td></tr>
+                <tr><td><span class="star-icon" style="background:#0f0;"></span> Verde</td><td>Direita</td><td>Computador LG</td><td>R3-B1-A-3-04</td></tr>
+                <tr><td><span class="star-icon" style="background:#000;"></span> Preta</td><td>Direita</td><td>Computador Epson</td><td>R3-B3-B-1-04</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+
+    // =========================
+    // CONTROLE DAS ABAS
+    // =========================
+    function abrirAba(idAba, elementoBotao) {
+        document.querySelectorAll('.tab-content').forEach(aba => {
+            aba.classList.remove('active');
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        document.getElementById(idAba).classList.add('active');
+        elementoBotao.classList.add('active');
+    }
+
+    // =========================
+    // BANCO DE DADOS SIMPLES
+    // =========================
+    const bancoDeDados = [
+
+        {
+            produto: "Impressora Epson",
+            endereco: "Rua 1 - Bloco Epson",
+            setor: "Impressoras",
+            mapaId: "imp-r1"
+        },
+
+        {
+            produto: "Impressora HP",
+            endereco: "Rua 1 - Bloco HP",
+            setor: "Impressoras",
+            mapaId: "imp-r1"
+        },
+
+        {
+            produto: "Impressora Samsung",
+            endereco: "Rua 2 - Bloco Samsung",
+            setor: "Impressoras",
+            mapaId: "imp-r2"
+        },
+
+        {
+            produto: "Impressora LG",
+            endereco: "Rua 3 - Bloco LG",
+            setor: "Impressoras",
+            mapaId: "imp-r3"
+        },
+
+        {
+            produto: "Computador Samsung",
+            endereco: "Rua 1 - Bloco Samsung",
+            setor: "Computadores",
+            mapaId: "comp-r1"
+        },
+
+        {
+            produto: "Computador HP",
+            endereco: "Rua 2 - Bloco HP",
+            setor: "Computadores",
+            mapaId: "comp-r2"
+        },
+
+        {
+            produto: "Computador LG",
+            endereco: "Rua 3 - Bloco LG",
+            setor: "Computadores",
+            mapaId: "comp-r3"
+        },
+
+        {
+            produto: "Computador Epson",
+            endereco: "Rua 3 - Bloco Epson",
+            setor: "Computadores",
+            mapaId: "comp-r3"
+        }
+
+    ];
+
+    // =========================
+    // FUNÇÃO DE BUSCA
+    // =========================
+    function buscarCaixa() {
+
+        const termoBusca = document
+            .getElementById("inputBusca")
+            .value
+            .toLowerCase();
+
+        const corpoTabela = document.getElementById("corpoTabela");
+
+        const tabela = document.getElementById("tabelaResultados");
+
+        const mensagem = document.getElementById("mensagem");
+
+        corpoTabela.innerHTML = "";
+
+        tabela.style.display = "none";
+
+        mensagem.style.display = "none";
+
+        limparMapa();
+
+        if (termoBusca.trim() === "") {
+            return;
+        }
+
+        const resultados = bancoDeDados.filter(item =>
+
+            item.produto.toLowerCase().includes(termoBusca) ||
+
+            item.endereco.toLowerCase().includes(termoBusca) ||
+
+            item.setor.toLowerCase().includes(termoBusca)
+
+        );
+
+        if (resultados.length > 0) {
+
+            tabela.style.display = "table";
+
+            resultados.forEach(item => {
+
+                const linha = `
+                    <tr class="linha-clicavel"
+                        onclick="mostrarNoMapa('${item.mapaId}')">
+
+                        <td>
+                            <strong>${item.produto}</strong>
+                        </td>
+
+                        <td style="color:#1F4E78; font-weight:bold;">
+                            ${item.endereco}
+                        </td>
+
+                        <td>
+                            ${item.setor}
+                        </td>
+
+                    </tr>
+                `;
+
+                corpoTabela.innerHTML += linha;
+
+            });
+
+        } else {
+
+            mensagem.style.display = "block";
+
+        }
+
+    }
+
+    // =========================
+    // MOSTRAR NO MAPA
+    // =========================
+    function mostrarNoMapa(mapaId) {
+
+        limparMapa();
+
+        const ruaAlvo = document.getElementById(mapaId);
+
+        if (ruaAlvo) {
+
+            ruaAlvo.classList.add("destaque");
+
+            const marcador = ruaAlvo.querySelector(".marcador");
+
+            if (marcador) {
+                marcador.style.display = "inline";
+            }
+
+        }
+
+    }
+
+    // =========================
+    // LIMPAR MAPA
+    // =========================
+    function limparMapa() {
+
+        document.querySelectorAll(".rua").forEach(rua => {
+
+            rua.classList.remove("destaque");
+
+            const marcador = rua.querySelector(".marcador");
+
+            if (marcador) {
+                marcador.style.display = "none";
+            }
+
+        });
+
+    }
+
+    // =========================
+    // ENTER PARA BUSCAR
+    // =========================
+    document
+        .getElementById("inputBusca")
+        .addEventListener("keypress", function(event) {
+
+            if (event.key === "Enter") {
+
+                event.preventDefault();
+
+                buscarCaixa();
+
+            }
+
+        });
+
+</script>
+
+</body>
+</html>
